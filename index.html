@@ -1,0 +1,450 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Computer Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Layout concept: a blueprint sheet. Levels are IC chips wired along a trace; questions are cards on the same grid paper. */
+:root {
+  --bg: #0b2545;
+  --panel: #12335f;
+  --panel-2: #174174;
+  --line: #7fb0e0;
+  --ink: #eef5ff;
+  --muted: #a3bedb;
+  --accent: #ffb703;
+  --accent-ink: #231600;
+  --good: #5ee0a0;
+  --bad: #ff7676;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(127,176,224,.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127,176,224,.10) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 56px;
+}
+.wrap { max-width: 880px; margin: 0 auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+.mono { font-family: var(--font-mono); }
+
+/* top bar */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+.brand { font-family: var(--font-mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.brand b { color: var(--accent); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.tog { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; background: transparent; border: 1.5px solid var(--line); border-radius: 6px; padding: 6px 10px; color: var(--ink); }
+.tog[aria-pressed="true"] { background: var(--line); color: var(--bg); }
+
+/* home */
+.hero { padding: 8px 0 28px; }
+.hero h1 { font-weight: 800; font-size: clamp(2.6rem, 9vw, 5.2rem); line-height: .95; letter-spacing: -.02em; }
+.hero h1 span { color: var(--accent); }
+.hero p { max-width: 52ch; color: var(--muted); font-size: 1.1rem; margin: 16px 0 0; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.stat { border: 1.5px solid var(--line); border-radius: 6px; padding: 8px 14px; background: rgba(11,37,69,.7); min-width: 120px; }
+.stat small { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.stat strong { font-family: var(--font-display); font-size: 1.5rem; }
+
+.map { position: relative; display: grid; gap: 18px; padding-left: 34px; margin-top: 8px; }
+.map::before { content: ""; position: absolute; left: 11px; top: 20px; bottom: 20px; width: 3px; background: repeating-linear-gradient(to bottom, var(--line) 0 10px, transparent 10px 16px); opacity: .7; }
+.chip {
+  position: relative; text-align: left; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 18px; align-items: center;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 16px 28px;
+  transition: transform .15s ease, background .15s ease;
+}
+.chip::before, .chip::after { content: ""; position: absolute; top: 12px; bottom: 12px; width: 8px; background: repeating-linear-gradient(to bottom, var(--line) 0 6px, transparent 6px 14px); }
+.chip::before { left: -10px; }
+.chip::after { right: -10px; }
+.chip .node { position: absolute; left: -33px; top: 50%; width: 15px; height: 15px; margin-top: -7px; border-radius: 50%; background: var(--bg); border: 3px solid var(--line); }
+.chip.done .node { background: var(--good); border-color: var(--good); }
+.chip.open .node { background: var(--accent); border-color: var(--accent); }
+.chip:not(:disabled):hover { background: var(--panel-2); transform: translateX(4px); }
+.chip:disabled { opacity: .5; cursor: not-allowed; }
+.chip .lv { font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; color: var(--accent); grid-row: 1; }
+.chip h3 { font-size: 1.25rem; grid-column: 1 / 3; grid-row: 2; font-weight: 800; }
+.chip .sub { color: var(--muted); font-size: .92rem; grid-column: 1 / 3; grid-row: 3; }
+.chip .right { grid-column: 3; grid-row: 1 / 4; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.stars { font-size: 1.4rem; letter-spacing: 2px; color: var(--accent); display: block; }
+.stars .off { color: rgba(163,190,219,.35); }
+
+/* play */
+.hud { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.hud .t { font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hud .t b { color: var(--ink); }
+.pills { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.score { font-family: var(--font-mono); font-size: 14px; }
+.score b { font-size: 1.1rem; color: var(--accent); }
+.batt { display: flex; gap: 3px; align-items: center; padding: 3px; border: 2px solid var(--line); border-radius: 4px; position: relative; }
+.batt::after { content: ""; position: absolute; right: -6px; top: 5px; width: 4px; height: 8px; background: var(--line); border-radius: 0 2px 2px 0; }
+.batt i { width: 10px; height: 14px; background: var(--good); border-radius: 1px; }
+.batt i.lost { background: rgba(163,190,219,.2); }
+.timer { height: 8px; border-radius: 4px; background: rgba(127,176,224,.18); overflow: hidden; margin-bottom: 18px; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
+.timer i.low { background: var(--bad); }
+.timer.off { visibility: hidden; }
+
+.qcard { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: clamp(18px, 4vw, 32px); }
+.qmeta { display: flex; justify-content: space-between; gap: 12px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.qmeta .k { color: var(--accent); }
+.qtext { font-size: clamp(1.25rem, 3.6vw, 1.75rem); font-weight: 800; line-height: 1.2; margin-bottom: 22px; }
+.opts { display: grid; gap: 10px; }
+.opt { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: center; text-align: left; background: rgba(11,37,69,.55); border: 2px solid rgba(127,176,224,.55); border-radius: 8px; padding: 12px 14px; min-height: 52px; transition: background .12s, border-color .12s, transform .12s; }
+.opt .key { font-family: var(--font-mono); font-size: 13px; font-weight: 700; width: 28px; height: 28px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 5px; color: var(--line); }
+.multi .opt .key { border-radius: 50%; }
+.opt:not(:disabled):hover { background: var(--panel-2); border-color: var(--line); transform: translateX(3px); }
+.opt.sel { border-color: var(--accent); background: rgba(255,183,3,.14); }
+.opt.sel .key { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.opt.good { border-color: var(--good); background: rgba(94,224,160,.16); }
+.opt.good .key { background: var(--good); border-color: var(--good); color: #052414; }
+.opt.bad { border-color: var(--bad); background: rgba(255,118,118,.16); }
+.opt.bad .key { background: var(--bad); border-color: var(--bad); color: #2a0707; }
+.opt.missed { border-style: dashed; border-color: var(--good); }
+.opt:disabled { cursor: default; }
+.opt:disabled:not(.good):not(.bad):not(.missed) { opacity: .6; }
+
+.btn { margin-top: 18px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 13px 24px; font-weight: 700; font-size: 1rem; letter-spacing: .01em; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.fb { margin-top: 20px; border-top: 2px dashed rgba(127,176,224,.5); padding-top: 16px; }
+.fb h3 { font-size: 1.3rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.fb h3 em { font-style: normal; font-family: var(--font-mono); font-size: .95rem; color: var(--accent); }
+.fb.ok h3 { color: var(--good); }
+.fb.no h3 { color: var(--bad); }
+.fb p { margin: 8px 0 0; color: var(--ink); max-width: 62ch; }
+.fb .ans { color: var(--muted); font-size: .95rem; }
+
+/* result */
+.result { text-align: center; padding: clamp(24px, 6vw, 48px) clamp(16px, 4vw, 40px); background: var(--panel); border: 2px solid var(--line); border-radius: 10px; }
+.result h2 { font-size: clamp(2rem, 7vw, 3.4rem); font-weight: 800; line-height: 1; }
+.result.crash h2 { color: var(--bad); }
+.result .big-stars { font-size: 3rem; letter-spacing: 6px; color: var(--accent); margin: 14px 0 6px; }
+.result .big-stars .off { color: rgba(163,190,219,.3); }
+.result .lede { color: var(--muted); max-width: 46ch; margin: 10px auto 0; }
+.rs { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 22px 0 6px; }
+.rank { margin-top: 18px; font-family: var(--font-mono); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.result .row { justify-content: center; }
+
+.pop { animation: pop .28s ease-out; }
+@keyframes pop { from { transform: scale(.97); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+.shake { animation: shake .3s; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 520px) {
+  .chip { padding: 14px 22px; grid-template-columns: 1fr; }
+  .chip .right { grid-column: 1; grid-row: auto; text-align: left; display: flex; gap: 12px; align-items: center; }
+  .chip h3, .chip .sub { grid-column: 1; }
+  .hud { grid-template-columns: 1fr; }
+  .pills { justify-content: flex-start; }
+}
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <div class="brand"><b>&#9632;</b> Computer Quest <span id="brand-sub"></span></div>
+    <div class="tools">
+      <button class="tog" id="tog-relax" aria-pressed="false" title="Turn the countdown off">Relaxed mode</button>
+      <button class="tog" id="tog-mute" aria-pressed="false" title="Sound effects">Sound on</button>
+    </div>
+  </div>
+
+  <section id="home">
+    <div class="hero">
+      <h1>Computer<br><span>Quest</span></h1>
+      <p>Six levels, from supercomputers to online banking. Answer fast, keep your battery charged and collect stars on every chip.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="map" id="map"></div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="hud">
+      <div class="t"><b id="h-level"></b> &middot; <span id="h-prog"></span></div>
+      <div class="pills">
+        <span class="score">XP <b id="h-score">0</b></span>
+        <span class="score" id="h-streak"></span>
+        <span class="batt" id="h-batt" aria-label="Battery"></span>
+        <button class="tog" id="quit">Exit to map</button>
+      </div>
+    </div>
+    <div class="timer" id="timer"><i id="tbar"></i></div>
+    <article class="qcard pop" id="qcard">
+      <div class="qmeta"><span id="q-num"></span><span class="k" id="q-kind"></span></div>
+      <h2 class="qtext" id="q-text"></h2>
+      <div class="opts" id="opts"></div>
+      <button class="btn" id="lock" hidden>Lock in answer</button>
+      <div class="fb" id="fb" hidden aria-live="polite"></div>
+    </article>
+  </section>
+
+  <section id="end" hidden></section>
+</div>
+
+<script>
+const LEVELS = [{"title":"Level 1: Types of Computers","intro":"Warm-up round! Supercomputers, mainframes, minicomputers and personal computers.","questions":[{"type":"mc","q":"Which list shows the four classifications of computers by size?","a":"Supercomputers, mainframe computers, minicomputers, personal computers","w":["Monitors, keyboards, mice, printers","Desktops, laptops, tablets, smartphones","Hardware, software, firmware, malware"],"why":"Computers are classified by size as supercomputers, mainframe computers, minicomputers and personal computers (PCs) or microcomputers."},{"type":"mc","q":"What is a supercomputer?","a":"A powerful computer that can process large amounts of data and do a great amount of computation very quickly","w":["A small computer designed for one user at a time","A mid-range computer used by small organizations","A mobile phone that does many PC functions"],"why":"A supercomputer is a powerful computer that processes huge amounts of data and does a great amount of computation very quickly."},{"type":"multi","q":"Select ALL the complex tasks that supercomputers are used for.","a":["Weather forecasting","Scientific simulation","Cryptanalysis"],"w":["Sending a text message","Printing a school report"],"why":"Supercomputers handle weather forecasting, climate research, scientific simulation, oil and gas exploration, quantum mechanics and cryptanalysis."},{"type":"mc","q":"What is a mainframe computer?","a":"A high-performance computer used for large information processing jobs","w":["A wireless touchscreen computer","A portable computer that rests on your lap","A small USB storage device"],"why":"A mainframe computer is a high-performance computer used for large information processing jobs."},{"type":"multi","q":"Select ALL the places where mainframe computers are primarily used.","a":["Stock brokerage firms","Insurance agencies","Libraries"],"w":["A single person's wristwatch","A home printer"],"why":"Mainframes are used in institutions, research, academics, health care, libraries, large businesses, financial institutions, stock brokerage firms and insurance agencies."},{"type":"mc","q":"What is a minicomputer?","a":"A mid-range computer between a mainframe and a microcomputer in size, power, speed and storage","w":["The most powerful type of computer","A computer built into a smartphone","A computer with no CPU"],"why":"A minicomputer is a mid-range computer that is intermediate in size, power, speed and storage capacity between a mainframe and a microcomputer."},{"type":"tf","q":"True or False: The term \"minicomputer\" is still used very widely today.","a":false,"why":"The term is no longer used much. Minicomputers are now often called small or midsize servers."},{"type":"list","q":"Which personal computer is small enough to rest on the user's lap, can run on a battery and has a flip-down screen?","a":"Laptop (notebook)","w":["Desktop computer","Mainframe computer","Supercomputer"],"why":"A laptop (or notebook) is a portable personal computer with a flip-down screen and a keyboard with a touchpad."},{"type":"mc","q":"Which device is a wireless touchscreen PC that is slightly smaller and lighter than the average laptop?","a":"Tablet","w":["Desktop computer","Minicomputer","Printer"],"why":"A tablet is a wireless touchscreen PC, slightly smaller and lighter than a laptop."},{"type":"mc","q":"A desktop computer typically has a monitor, a keyboard, a mouse and a ______.","a":"tower (system unit)","w":["battery pack","touchscreen only","flip-down screen"],"why":"A desktop computer stays in one place and typically has a monitor, keyboard, mouse and a tower (system unit)."}]},{"title":"Level 2: Inside and Around the Computer","intro":"Great job! Now explore the system unit and the main parts of a computer system.","questions":[{"type":"mc","q":"What is the system unit?","a":"The main part (case) of a desktop computer that holds all the main electronic components","w":["The screen that shows information","A device that prints on paper","A small portable storage device"],"why":"The system unit is the main part of a desktop computer that contains all of the main electronic components."},{"type":"multi","q":"Select ALL the other common names for the system unit.","a":["Tower","Chassis","Main unit"],"w":["Monitor","Trackpad"],"why":"The system unit is also called the tower, chassis or main unit."},{"type":"multi","q":"Select ALL the parts that are INSIDE the system unit.","a":["Motherboard","RAM","Power supply"],"w":["Keyboard","Scanner"],"why":"A system unit includes the motherboard, CPU, RAM, hard drive, expansion cards, power supply, etc. Keyboards and scanners are peripheral devices."},{"type":"mc","q":"Which of these is a peripheral device?","a":"Printer","w":["CPU","RAM","Motherboard"],"why":"Peripheral devices (keyboard, mouse, monitor, printer, scanner) are not part of the system unit."},{"type":"mc","q":"Which part is the main circuit board that connects all the parts of a computer together?","a":"Motherboard","w":["Keyboard","USB drive","Printer"],"why":"The motherboard (mainboard) is the system core that connects, manages and controls the whole computer system."},{"type":"mc","q":"Which part is often called the \"brain\" or \"engine\" of the computer?","a":"CPU (Central Processing Unit)","w":["Monitor","Mouse","Power supply"],"why":"The CPU executes, interprets and carries out all instructions, so it is the brain of the computer."},{"type":"tf","q":"True or False: RAM keeps all its data after the computer is turned off.","a":false,"why":"RAM only holds programs and data while the computer is on. Everything in RAM is erased when the computer is turned off."},{"type":"mc","q":"What does a computer system include?","a":"A system unit with its software and the peripheral devices connected to it","w":["Only the monitor and keyboard","Only the CPU","Only the software"],"why":"A computer system includes the system unit, all its software (such as Windows 10 and Office) and the connected peripheral devices."},{"type":"mc","q":"What is a computer monitor?","a":"A display screen that shows information such as text, images and video","w":["An input device with typewriter-like keys","A hand-held pointing device","A device that stores data on magnetic disks"],"why":"A monitor is a display screen used to show information processed by a computer."},{"type":"mc","q":"Which input device lets you enter letters, numbers and symbols into a computer?","a":"Keyboard","w":["Monitor","Printer","Motherboard"],"why":"A keyboard is an input device with typewriter-like keys for entering characters into a computer."},{"type":"list","q":"Which hand-held pointing device controls the position of the cursor on the screen?","a":"Mouse","w":["Printer","Monitor","USB drive"],"why":"A mouse is a hand-held pointing device that controls the cursor (pointer) on a display screen."},{"type":"tf","q":"True or False: A trackpad (touchpad) is a built-in mouse.","a":true,"why":"A trackpad is a small flat surface on a laptop that does the same things as a mouse."}]},{"title":"Level 3: Storage and Printing","intro":"Where does the computer keep your files, and how do you put them on paper?","questions":[{"type":"mc","q":"What is the main data storage device in a computer?","a":"Hard disk drive (HDD)","w":["Monitor","Mouse","Printer"],"why":"A hard disk drive is the main data storage device. Programs and saved data are written to it."},{"type":"mc","q":"A hard disk drive records and stores information on ______.","a":"stacked magnetic disks (platters)","w":["paper sheets","a glass screen","a typewriter ribbon"],"why":"A hard disk drive is a spindle of stacked magnetic disks (platters) that records and stores information."},{"type":"tf","q":"True or False: Hard drives can only be inside the computer.","a":false,"why":"Hard drives can be internal or external."},{"type":"mc","q":"What does USB stand for?","a":"Universal Serial Bus","w":["United System Backup","Universal Storage Base","Unique Software Bundle"],"why":"USB stands for Universal Serial Bus."},{"type":"multi","q":"Select ALL the other common names for a USB drive.","a":["Flash drive","Pen drive","Thumb drive"],"w":["Fixed disk","Motherboard"],"why":"A USB drive is also called a flash drive, USB stick, pen drive or thumb drive. \"Fixed disk\" is another name for a hard drive."},{"type":"mc","q":"A printer is an ______ device because it transfers information from the computer to paper.","a":"output","w":["input","power","processing"],"why":"A printer is an output device that transfers text, images and other information to paper."}]},{"title":"Level 4: Using the Computer (Windows 10)","intro":"Show you can start, close and shut down like a pro.","questions":[{"type":"mc","q":"What is the FIRST step in starting a computer system?","a":"Press the computer's Power button","w":["Click the Close icon (x)","Press Alt + F4","Click Sign out"],"why":"Press the Power button first. If the monitor is not on, press its Power button too."},{"type":"tf","q":"True or False: If the monitor is not turned on, you should press the Power button on the monitor.","a":true,"why":"After pressing the computer's Power button, press the monitor's Power button if the monitor is not turned on."},{"type":"mc","q":"When the computer has finished booting, what does the dialogue box ask for?","a":"A username and password","w":["A printer name","A hard drive size","A video conferencing link"],"why":"Enter your username and password, then click the submit button (arrow) or press the Enter key."},{"type":"mc","q":"Which sequence shuts down Windows 10 using Method 1?","a":"Click the Start icon, click the Power icon, click Shut down","w":["Click the Power icon, click Sign out, click Start","Press Alt + F4, click Start, click Power","Right-click the desktop, click Close, click Save"],"why":"Method 1: click the Start icon (bottom left corner), click the Power icon, then click Shut down."},{"type":"mc","q":"Which sequence shuts down Windows 10 using Method 2?","a":"Right-click the Start icon, hover over \"Shut down or sign out\", click Shut down","w":["Double-click the Start icon, then click Close","Press Ctrl + Alt + Del, then click Shut down only","Right-click the taskbar, then click Save"],"why":"Method 2: right-click the Start icon, click or hover over Shut down or sign out, then click Shut down."},{"type":"mc","q":"Which keys do you press at the same time to begin signing out (logging off) of Windows 10, before clicking \"Sign out\"?","a":"Ctrl + Alt + Del","w":["Alt + F4","Ctrl + C","Shift + Tab"],"why":"Press Ctrl + Alt + Del at the same time, then click Sign out."},{"type":"multi","q":"Select ALL the ways to START a program such as Word or Paint.","a":["Click the Start icon and click the program name","Type the program name in the Search box and click it","Double-click its shortcut icon on the desktop"],"w":["Press Alt + F4","Click the Close icon (x)"],"why":"You can start a program from the Start menu, the Search box, a desktop shortcut or by clicking an open program on the taskbar."},{"type":"mc","q":"Where is the taskbar on the screen?","a":"The bottom edge of the screen","w":["The top edge of the screen","Inside the keyboard","Behind the monitor"],"why":"The taskbar is the bottom edge of the screen. Click an open program on it to switch to that program."},{"type":"multi","q":"Select ALL the ways to CLOSE (exit) a program.","a":["Click the Close icon (x) in the upper-right corner","Click File, then click Close","Press Alt + F4"],"w":["Double-click a desktop shortcut","Type the program name in the Search box"],"why":"Close a program with the Close (x) icon, File > Close, or by pressing Alt + F4."},{"type":"mc","q":"What should you ALWAYS do before closing a program?","a":"Save your document","w":["Unplug the keyboard","Turn off the monitor","Delete the file"],"why":"Always save your document before closing, or you may lose your work."}]},{"title":"Level 5: Online Communication","intro":"Email, video calls, social networks and more. Connect with the world!","questions":[{"type":"mc","q":"What does online communication refer to?","a":"Sharing information or communicating over a computer network (the Internet)","w":["Printing documents on paper","Saving files on a USB drive","Turning on the computer"],"why":"Online communication is the sharing of information or communication over a computer network (the Internet)."},{"type":"mc","q":"What is email (electronic mail)?","a":"An Internet service for sending and receiving messages anywhere in the world","w":["A live video meeting","A personal online diary","A telephone call over the Internet"],"why":"Email lets users with an email account send and receive messages anywhere in the world. Emails may have attachments such as files and photos."},{"type":"multi","q":"Select ALL the email service providers.","a":["Gmail","Outlook","ProtonMail"],"w":["Zoom","Lifesize"],"why":"Gmail, Outlook, Yahoo Mail, ProtonMail, Zoho Mail and others are email services. Zoom and Lifesize are video conferencing services."},{"type":"mc","q":"What is video conferencing?","a":"A live video-based meeting between two or more users in different locations","w":["A message sent with attachments","A personal website like a diary","A typed chat in a chat room"],"why":"Video conferencing transmits audio and video data in real time between users in different locations."},{"type":"multi","q":"Select ALL the video conferencing services.","a":["Zoom","Lifesize","BlueJeans"],"w":["Gmail","Quicken"],"why":"Skype, Zoom, Lifesize, BlueJeans, UberConference and Adobe Connect are popular video conferencing services."},{"type":"mc","q":"What is social networking?","a":"Using websites and Internet services to talk, make friends and share information, ideas and interests","w":["Fixing the hardware of a computer","Saving data to a hard drive","Printing photos"],"why":"Social networking is the use of websites and other Internet services to communicate with other people."},{"type":"list","q":"Which of these is a popular social media website?","a":"Instagram","w":["Quicken","GnuCash","ProtonMail"],"why":"Facebook, YouTube, Twitter, LinkedIn, Snapchat, Pinterest, TikTok and Instagram are popular social media websites."},{"type":"mc","q":"What is a blog (weblog)?","a":"A personal website or webpage that is like an online diary or journal","w":["A telephone connection over the Internet","A device that prints on paper","A type of hard drive"],"why":"A blog is written and updated by a blogger, who shares opinions and thoughts online."},{"type":"mc","q":"What does VoIP (Voice over Internet Protocol) allow users to do?","a":"Make phone calls over the Internet","w":["Print documents wirelessly","Store files on a USB stick","Keep an online diary"],"why":"VoIP is a telephone connection over the Internet. Skype for Business and Dialpad are examples."},{"type":"mc","q":"What is a chat room?","a":"An online service where people communicate by typing messages to each other in real time","w":["A room where computers are repaired","A program that shuts down the computer","A device that stores photos"],"why":"A chat room lets people communicate by typing messages in real time."}]},{"title":"Level 6: Computers in Society (Final Boss)","intro":"How do people use computers at home, in school, at work, in hospitals and in science?","questions":[{"type":"mc","q":"Which of these is personal finance software for managing a home budget?","a":"Quicken","w":["Zoom","Instagram","Lifesize"],"why":"Personal finance software such as Quicken, GnuCash, Buddi and Moneydance helps you create a budget and track spending and savings."},{"type":"mc","q":"What is online banking?","a":"A system that lets customers do banking transactions over the Internet instead of visiting a branch","w":["A game about money","A way to print paper money","A bank that has no customers"],"why":"Online banking lets customers manage accounts and make a range of financial transactions via the Internet."},{"type":"multi","q":"Select ALL the things online banking allows you to do.","a":["Pay bills","View account details","Apply for loans"],"w":["Print paper money","Replace a phone battery"],"why":"Online banking allows bill payments, viewing account details, opening a new account, money transfers, e-transfer, applying for loans and more."},{"type":"tf","q":"True or False: Without a computer, it can be very difficult to start, run and grow a business.","a":true,"why":"Computers help a business start, run, manage and grow."},{"type":"multi","q":"Select ALL the ways computers are used in business.","a":["Marketing and advertising","Customer relationship management","e-commerce"],"w":["Blood testing","MRI scanning"],"why":"Businesses use computers for marketing and advertising, storage and order fulfillment, budgeting and forecasting, customer relationship management, e-commerce and more."},{"type":"multi","q":"Select ALL the ways computers are used in education.","a":["Distance education","eLearning","Entering and viewing grades online"],"w":["Blood testing","Oil and gas exploration"],"why":"Computers support distance education, online courses, eLearning, computer-aided teaching and learning, and online grades."},{"type":"multi","q":"Select ALL the ways computers are used in healthcare.","a":["Storing medical and patient data","Patient monitoring","Computer-controlled surgeries"],"w":["Online banking","Writing a blog"],"why":"Healthcare uses computers to store patient data, manage appointments, run medical imaging, monitor patients, assist surgeries and analyze blood tests."},{"type":"mc","q":"What does MRI stand for?","a":"Magnetic Resonance Imaging","w":["Medical Record Index","Mobile Radio Internet","Main Resource Interface"],"why":"An MRI scan (Magnetic Resonance Imaging) can produce a detailed image of the body. X-rays and CT scans are also medical imaging."},{"type":"mc","q":"Which list shows how scientists and engineers use computers?","a":"Research, design (prototypes), modelling and simulating experiments","w":["Only playing music and watching movies","Only sending emails","They do not use computers"],"why":"Computers help with research, design, modelling, simulating experiments, recording and analyzing data, and reporting."},{"type":"mc","q":"Why are some computer games specially developed?","a":"To improve a user's cognitive abilities and boost thinking power","w":["To make the hard drive bigger","To shut down the computer faster","To replace the keyboard"],"why":"Some intelligence games are developed to improve cognitive abilities and boost thinking power and mental capability."}]}];
+
+const $ = (s) => document.querySelector(s);
+const SAVE = 'computerquest.v1';
+const LIVES = 5;
+const MAX_STARS = LEVELS.length * 3;
+let prog = { stars: [], best: [], relaxed: false, mute: false };
+try { const r = JSON.parse(localStorage.getItem(SAVE)); if (r && typeof r === 'object') prog = Object.assign(prog, r); } catch (e) {}
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(prog)); } catch (e) {} }
+
+/* ---------- sound ---------- */
+let ac;
+function beep(freq, dur, type, vol, delay) {
+  if (prog.mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    const t = ac.currentTime + (delay || 0);
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const sfx = {
+  good: () => { beep(660, .1); beep(880, .16, 'square', .04, .1); },
+  bad: () => { beep(220, .22, 'sawtooth', .05); beep(160, .3, 'sawtooth', .05, .15); },
+  win: () => { [523, 659, 784, 1046].forEach((f, i) => beep(f, .18, 'square', .04, i * .12)); },
+  tick: () => beep(440, .05, 'triangle', .03)
+};
+
+/* ---------- helpers ---------- */
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function stars(n, big) { let s = ''; for (let i = 0; i < 3; i++) s += i < n ? '★' : '<span class="off">★</span>'; return s; }
+function levelName(l) { return l.title.replace(/^Level \d+:\s*/, ''); }
+function totalStars() { return LEVELS.reduce((n, _, i) => n + (prog.stars[i] || 0), 0); }
+function totalXP() { return LEVELS.reduce((n, _, i) => n + (prog.best[i] || 0), 0); }
+const RANKS = [[0, 'Bit'], [3, 'Byte'], [6, 'Kilobyte'], [9, 'Megabyte'], [12, 'Gigabyte'], [15, 'Terabyte'], [18, 'Petabyte']];
+function rank() { let r = RANKS[0][1]; RANKS.forEach(([n, t]) => { if (totalStars() >= n) r = t; }); return r; }
+function show(id) { ['home', 'play', 'end'].forEach((s) => { $('#' + s).hidden = s !== id; }); window.scrollTo(0, 0); }
+function unlocked(i) { return i === 0 || (prog.stars[i - 1] || 0) > 0; }
+
+function normalize(q) {
+  let opts;
+  if (q.type === 'tf') opts = [{ t: 'True', ok: q.a === true }, { t: 'False', ok: q.a === false }];
+  else if (q.type === 'multi') opts = shuffle(q.a.map((t) => ({ t, ok: true })).concat(q.w.map((t) => ({ t, ok: false }))));
+  else opts = shuffle([{ t: q.a, ok: true }].concat(q.w.map((t) => ({ t, ok: false }))));
+  const multi = q.type === 'multi';
+  return { text: q.q, why: q.why, multi, opts, kind: multi ? 'Select all that apply' : (q.type === 'tf' ? 'True or false' : 'Pick one') };
+}
+
+/* ---------- home ---------- */
+function renderHome() {
+  $('#brand-sub').textContent = '// rank: ' + rank();
+  $('#stats').innerHTML =
+    '<div class="stat"><small>Stars</small><strong>' + totalStars() + ' / ' + MAX_STARS + '</strong></div>' +
+    '<div class="stat"><small>Rank</small><strong>' + rank() + '</strong></div>' +
+    '<div class="stat"><small>Best XP</small><strong>' + totalXP().toLocaleString() + '</strong></div>';
+  $('#map').innerHTML = LEVELS.map((l, i) => {
+    const st = prog.stars[i] || 0, open = unlocked(i);
+    const cls = 'chip' + (st > 0 ? ' done' : (open ? ' open' : ''));
+    return '<button class="' + cls + '" data-i="' + i + '"' + (open ? '' : ' disabled') + '>' +
+      '<span class="node"></span>' +
+      '<span class="lv">LEVEL ' + (i + 1) + (open ? '' : ' // LOCKED') + '</span>' +
+      '<h3>' + levelName(l) + '</h3>' +
+      '<span class="sub">' + l.intro + '</span>' +
+      '<span class="right"><span class="stars">' + stars(st) + '</span>' + l.questions.length + ' questions' +
+      (prog.best[i] ? '<br>best ' + prog.best[i] + ' XP' : '') + '</span></button>';
+  }).join('');
+}
+$('#map').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (b && !b.disabled) startLevel(+b.dataset.i);
+});
+
+/* ---------- play ---------- */
+let G = null, timerId = null;
+
+function startLevel(i) {
+  const L = LEVELS[i];
+  G = { i, qs: shuffle(L.questions).map(normalize), n: 0, lives: LIVES, score: 0, streak: 0, right: 0, answered: false, sel: new Set(), limit: 0, left: 0 };
+  show('play');
+  renderQ();
+}
+
+function renderBatt() {
+  let h = ''; for (let k = 0; k < LIVES; k++) h += '<i class="' + (k < G.lives ? '' : 'lost') + '"></i>';
+  $('#h-batt').innerHTML = h;
+}
+function renderHud() {
+  $('#h-level').textContent = 'Level ' + (G.i + 1);
+  $('#h-prog').textContent = 'Question ' + (G.n + 1) + ' of ' + G.qs.length;
+  $('#h-score').textContent = G.score;
+  $('#h-streak').innerHTML = G.streak > 1 ? 'Streak <b>x' + G.streak + '</b>' : '';
+  renderBatt();
+}
+
+function renderQ() {
+  const q = G.qs[G.n];
+  G.answered = false; G.sel = new Set();
+  renderHud();
+  $('#q-num').textContent = levelName(LEVELS[G.i]);
+  $('#q-kind').textContent = q.kind;
+  $('#q-text').textContent = q.text;
+  const box = $('#opts');
+  box.className = 'opts' + (q.multi ? ' multi' : '');
+  box.innerHTML = q.opts.map((o, k) => '<button class="opt" data-k="' + k + '"><span class="key">' + (k + 1) + '</span><span class="tx"></span></button>').join('');
+  [].forEach.call(box.children, (b, k) => { b.querySelector('.tx').textContent = q.opts[k].t; });
+  $('#lock').hidden = !q.multi; $('#lock').disabled = true;
+  $('#fb').hidden = true; $('#fb').innerHTML = '';
+  const card = $('#qcard'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+  startTimer(q.multi ? 40 : 25);
+}
+
+function startTimer(sec) {
+  clearInterval(timerId);
+  const t = $('#timer'), bar = $('#tbar');
+  if (prog.relaxed) { t.classList.add('off'); G.limit = 0; return; }
+  t.classList.remove('off'); bar.classList.remove('low');
+  G.limit = sec; G.left = sec;
+  const end = Date.now() + sec * 1000;
+  bar.style.transform = 'scaleX(1)';
+  timerId = setInterval(() => {
+    G.left = Math.max(0, (end - Date.now()) / 1000);
+    bar.style.transform = 'scaleX(' + (G.left / sec) + ')';
+    bar.classList.toggle('low', G.left < 6);
+    if (G.left <= 0) { clearInterval(timerId); resolve(true); }
+  }, 100);
+}
+
+$('#opts').addEventListener('click', (e) => {
+  const b = e.target.closest('.opt'); if (!b || G.answered) return;
+  const k = +b.dataset.k, q = G.qs[G.n];
+  if (q.multi) {
+    if (G.sel.has(k)) G.sel.delete(k); else G.sel.add(k);
+    b.classList.toggle('sel', G.sel.has(k)); sfx.tick();
+    $('#lock').disabled = G.sel.size === 0;
+  } else { G.sel = new Set([k]); resolve(false); }
+});
+$('#lock').addEventListener('click', () => { if (!G.answered && G.sel.size) resolve(false); });
+
+function resolve(timedOut) {
+  if (G.answered) return;
+  G.answered = true; clearInterval(timerId);
+  const q = G.qs[G.n];
+  const good = !timedOut && q.opts.every((o, k) => o.ok === G.sel.has(k)) && G.sel.size > 0;
+  [].forEach.call($('#opts').children, (b, k) => {
+    b.disabled = true; b.classList.remove('sel');
+    const o = q.opts[k], picked = G.sel.has(k);
+    if (o.ok && picked) b.classList.add('good');
+    else if (o.ok) b.classList.add(q.multi ? 'missed' : 'good');
+    else if (picked) b.classList.add('bad');
+  });
+  $('#lock').hidden = true;
+  let gain = 0, head;
+  if (good) {
+    G.streak++; G.right++;
+    gain = 100 + Math.min(G.streak - 1, 5) * 10 + (G.limit ? Math.round(50 * G.left / G.limit) : 0);
+    G.score += gain; head = 'Correct'; sfx.good();
+  } else {
+    G.streak = 0; G.lives--; head = timedOut ? "Time's up" : 'Not quite'; sfx.bad();
+    $('#qcard').classList.remove('shake'); void $('#qcard').offsetWidth; $('#qcard').classList.add('shake');
+  }
+  renderHud();
+  const last = G.n === G.qs.length - 1 || G.lives <= 0;
+  const right = q.opts.filter((o) => o.ok).map((o) => o.t).join(' / ');
+  const fb = $('#fb'); fb.hidden = false; fb.className = 'fb ' + (good ? 'ok' : 'no');
+  fb.innerHTML = '<h3>' + head + (good ? ' <em>+' + gain + ' XP</em>' : ' <em>-1 battery</em>') + '</h3>' +
+    (good ? '' : '<p class="ans">Answer: <span id="fb-ans"></span></p>') +
+    '<p id="fb-why"></p><button class="btn" id="next">' + (last ? (G.lives <= 0 ? 'Continue' : 'Finish level') : 'Next question') + '</button>';
+  if (!good) $('#fb-ans').textContent = right;
+  $('#fb-why').textContent = q.why;
+  $('#next').addEventListener('click', next);
+  $('#next').focus({ preventScroll: true });
+}
+
+function next() {
+  if (G.lives <= 0 || G.n >= G.qs.length - 1) return finish();
+  G.n++; renderQ();
+}
+
+$('#quit').addEventListener('click', () => { clearInterval(timerId); G = null; renderHome(); show('home'); });
+
+/* ---------- end ---------- */
+function finish() {
+  clearInterval(timerId);
+  const total = G.qs.length, acc = G.right / total, i = G.i, crashed = G.lives <= 0;
+  const earned = crashed ? 0 : (acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1);
+  const hadStars = prog.stars[i] || 0;
+  if (earned > hadStars) prog.stars[i] = earned;
+  if (!crashed && G.score > (prog.best[i] || 0)) prog.best[i] = G.score;
+  save();
+  const hasNext = i + 1 < LEVELS.length;
+  const allDone = LEVELS.every((_, k) => (prog.stars[k] || 0) > 0);
+  const el = $('#end');
+  if (crashed) {
+    el.innerHTML = '<div class="result crash pop"><h2>System crashed</h2>' +
+      '<p class="lede">The battery ran out after ' + G.right + ' of ' + total + ' correct answers. Reboot and try this level again.</p>' +
+      '<div class="rs"><div class="stat"><small>XP</small><strong>' + G.score + '</strong></div></div>' +
+      '<div class="row"><button class="btn" id="e-retry">Reboot level</button><button class="btn ghost" id="e-map">Back to map</button></div></div>';
+    sfx.bad();
+  } else {
+    el.innerHTML = '<div class="result pop"><h2>' + (allDone && !hasNext ? 'Quest complete' : 'Level cleared') + '</h2>' +
+      '<div class="big-stars">' + stars(earned) + '</div>' +
+      '<p class="lede">' + G.right + ' of ' + total + ' correct (' + Math.round(acc * 100) + '%). ' +
+      (earned === 3 ? 'Flawless. That chip is fully wired.' : earned === 2 ? 'Solid run. Get 90% for all three stars.' : 'Cleared. Get 70% or more for a second star.') + '</p>' +
+      '<div class="rs"><div class="stat"><small>XP this run</small><strong>' + G.score + '</strong></div>' +
+      '<div class="stat"><small>Total stars</small><strong>' + totalStars() + ' / ' + MAX_STARS + '</strong></div></div>' +
+      '<div class="rank">Your rank: ' + rank() + '</div>' +
+      '<div class="row" style="margin-top:18px">' +
+      (hasNext ? '<button class="btn" id="e-next">Next level</button>' : '') +
+      '<button class="btn ' + (hasNext ? 'ghost' : '') + '" id="e-retry">Play again</button>' +
+      '<button class="btn ghost" id="e-map">Back to map</button></div></div>';
+    sfx.win();
+  }
+  show('end');
+  const on = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', fn); };
+  on('#e-retry', () => startLevel(i));
+  on('#e-next', () => startLevel(i + 1));
+  on('#e-map', () => { renderHome(); show('home'); });
+}
+
+/* ---------- settings ---------- */
+function syncToggles() {
+  $('#tog-relax').setAttribute('aria-pressed', prog.relaxed);
+  $('#tog-relax').textContent = prog.relaxed ? 'Relaxed mode: on' : 'Relaxed mode';
+  $('#tog-mute').setAttribute('aria-pressed', prog.mute);
+  $('#tog-mute').textContent = prog.mute ? 'Sound off' : 'Sound on';
+}
+$('#tog-relax').addEventListener('click', () => {
+  prog.relaxed = !prog.relaxed; save(); syncToggles();
+  if (G && !G.answered && !$('#play').hidden) { if (prog.relaxed) { clearInterval(timerId); $('#timer').classList.add('off'); G.limit = 0; } else { startTimer(G.qs[G.n].multi ? 40 : 25); } }
+});
+$('#tog-mute').addEventListener('click', () => { prog.mute = !prog.mute; save(); syncToggles(); if (!prog.mute) sfx.tick(); });
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', (e) => {
+  if ($('#play').hidden || !G || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[1-9]$/.test(e.key) && !G.answered) {
+    const b = $('#opts').children[+e.key - 1]; if (b) b.click();
+  } else if (e.key === 'Enter') {
+    if (G.answered) { const n = $('#next'); if (n && document.activeElement !== n) n.click(); }
+    else if (G.qs[G.n].multi && G.sel.size) $('#lock').click();
+  }
+});
+
+syncToggles(); renderHome(); show('home');
+</script>
+
+</body></html>
